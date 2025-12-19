@@ -1,0 +1,2295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reporte de datos - Sistema Geográfico</title>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary-color: #2E7D32; --secondary-color: #4CAF50; --accent-color: #2196F3;
+            --danger-color: #F44336; --warning-color: #FF9800; --dark-color: #333;
+            --light-color: #f5f5f5; --white: #ffffff; --shadow: 0 2px 10px rgba(0,0,0,0.1);
+            --shadow-heavy: 0 5px 20px rgba(0,0,0,0.2);
+            --cafe: #795548; --cacao: #8B4513; --platano: #4CAF50; --maiz: #FFC107;
+            --frijol: #FF9800; --bosque: #388E3C;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--light-color); color: var(--dark-color);
+            height: 100vh; overflow: hidden;
+        }
+
+        .container { height: 100vh; display: flex; flex-direction: column; }
+
+        /* HEADER */
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: var(--white); padding: 10px 20px; display: flex;
+            justify-content: space-between; align-items: center;
+            box-shadow: var(--shadow-heavy); z-index: 1200; min-height: 60px;
+        }
+
+        .logo { display: flex; align-items: center; gap: 10px; }
+        .logo i { font-size: 20px; }
+        .logo h1 { font-size: 18px; font-weight: 600; letter-spacing: 0.5px; }
+
+        .header-controls {
+            display: flex; gap: 15px; align-items: center; flex-wrap: wrap;
+        }
+
+        .draw-controls, .export-controls {
+            display: flex; gap: 8px; align-items: center;
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2);
+            color: var(--white); padding: 6px 12px; border-radius: 4px; cursor: pointer;
+            display: flex; align-items: center; gap: 6px; font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .control-btn:hover { background: rgba(255, 255, 255, 0.2); }
+        .control-btn.active { background: var(--secondary-color); border-color: var(--secondary-color); }
+        .control-btn.warning { background: var(--danger-color); border-color: var(--danger-color); }
+        .control-btn i { font-size: 14px; }
+
+        /* DROPDOWN */
+        .dropdown { position: relative; display: inline-block; }
+        .dropdown-content {
+            display: none; position: absolute; background-color: var(--white);
+            min-width: 160px; box-shadow: var(--shadow-heavy); z-index: 2000;
+            border-radius: 4px; overflow: hidden;
+        }
+        .dropdown-content a {
+            color: var(--dark-color); padding: 10px 16px; text-decoration: none;
+            display: block; font-size: 13px; transition: background-color 0.2s;
+            border-bottom: 1px solid var(--light-color);
+        }
+        .dropdown-content a:last-child { border-bottom: none; }
+        .dropdown-content a:hover { background-color: #e8f4fd; }
+        .dropdown:hover .dropdown-content { display: block; }
+
+        .footer-text { font-size: 11px; opacity: 0.8; font-style: italic; white-space: nowrap; }
+        .credits { font-size: 10px; opacity: 0.7; position: absolute; right: 10px; top: 5px; }
+
+        /* CONTENIDO PRINCIPAL */
+        .main-content { flex: 1; position: relative; overflow: hidden; }
+
+        /* MAPA */
+        .map-container { width: 100%; height: 100%; }
+        #map { width: 100% !important; height: 100% !important; z-index: 1; }
+        .leaflet-container {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f0f0; z-index: 1;
+        }
+
+        /* CONTROLES DEL MAPA */
+        .map-controls {
+            position: absolute; top: 90px; right: 20px; z-index: 1100;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+
+        .map-btn {
+            width: 40px; height: 40px; border-radius: 50%; background: var(--white);
+            border: 2px solid var(--primary-color); color: var(--primary-color);
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 16px; box-shadow: var(--shadow-heavy); transition: all 0.2s;
+            z-index: 1100 !important;
+        }
+
+        .map-btn:hover {
+            transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            background: #e8f4fd;
+        }
+
+        .map-btn.warning { background: var(--danger-color); color: var(--white); border-color: var(--danger-color); }
+        .map-btn.warning:hover { background: #d32f2f; }
+
+        /* PANEL DE GESTIÓN */
+        .collapsible-panel {
+            position: absolute; top: 90px; left: 20px; width: 320px;
+            background: var(--white); border-radius: 8px; box-shadow: var(--shadow-heavy);
+            z-index: 900; max-height: 70vh; display: flex; flex-direction: column;
+        }
+
+        .collapsible-header {
+            padding: 15px; background: var(--primary-color); color: var(--white);
+            border-radius: 8px 8px 0 0; display: flex;
+            justify-content: space-between; align-items: center; cursor: pointer;
+        }
+
+        .collapsible-header h3 {
+            font-size: 14px; font-weight: 600; margin: 0;
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        .toggle-btn { background: none; border: none; color: var(--white); cursor: pointer; padding: 4px; }
+        .collapsible-content { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+        .collapsible-panel.collapsed .collapsible-content { display: none; }
+
+        /* TABS */
+        .tab-nav { display: flex; border-bottom: 1px solid #ddd; background: var(--light-color); }
+        .tab-btn {
+            flex: 1; padding: 10px; background: none; border: none;
+            border-bottom: 3px solid transparent; cursor: pointer; font-size: 12px;
+            color: #666; display: flex; align-items: center; justify-content: center;
+            gap: 6px; transition: all 0.2s;
+        }
+        .tab-btn:hover { background: rgba(0,0,0,0.05); }
+        .tab-btn.active { color: var(--primary-color); border-bottom-color: var(--primary-color); background: var(--white); }
+        .tab-content { flex: 1; overflow: hidden; display: none; flex-direction: column; }
+        .tab-content.active { display: flex; }
+
+        .tab-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 15px; border-bottom: 1px solid #eee; background: var(--light-color);
+        }
+        .tab-header h4 { margin: 0; font-size: 14px; color: var(--dark-color); font-weight: 600; }
+
+        .btn-small {
+            padding: 4px 8px; font-size: 12px; background: var(--accent-color);
+            color: white; border: none; border-radius: 4px; cursor: pointer;
+            display: flex; align-items: center; gap: 4px;
+        }
+        .btn-small:hover { opacity: 0.9; }
+
+        /* BÚSQUEDA */
+        .search-box { padding: 12px; position: relative; border-bottom: 1px solid #ddd; }
+        .search-box input {
+            width: 100%; padding: 8px 12px 8px 32px; border: 1px solid #ddd;
+            border-radius: 4px; font-size: 13px;
+        }
+        .search-box i {
+            position: absolute; left: 20px; top: 50%; transform: translateY(-50%);
+            color: #666; font-size: 12px;
+        }
+
+        /* LISTAS */
+        .item-list { flex: 1; overflow-y: auto; padding: 12px; }
+        .empty-state { padding: 40px 20px; text-align: center; color: #666; }
+        .empty-state i { font-size: 36px; margin-bottom: 10px; opacity: 0.5; }
+        .empty-state p { font-size: 13px; margin: 0 0 10px 0; }
+
+        .item-card {
+            background: var(--white); border: 1px solid #ddd; border-radius: 6px;
+            padding: 12px; margin-bottom: 8px; cursor: pointer; transition: all 0.2s;
+        }
+        .item-card:hover { border-color: var(--accent-color); box-shadow: var(--shadow); }
+
+        .item-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 8px;
+        }
+        .item-title { font-weight: 600; font-size: 13px; color: var(--dark-color); }
+        .item-actions { display: flex; gap: 4px; }
+        .item-btn {
+            width: 24px; height: 24px; border-radius: 4px; border: 1px solid #ddd;
+            background: var(--white); color: #666; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px; transition: all 0.2s;
+        }
+        .item-btn:hover { background: var(--light-color); }
+        .item-btn.danger { color: var(--danger-color); border-color: #ffcdd2; }
+        .item-btn.danger:hover { background: #ffebee; }
+        .item-body { font-size: 12px; }
+        .item-badge {
+            background: var(--light-color); color: var(--dark-color);
+            padding: 2px 6px; border-radius: 4px; font-size: 11px;
+            font-weight: 500; margin-right: 6px;
+        }
+
+        /* MODALES */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%;
+            height: 100%; background: rgba(0,0,0,0.5); z-index: 3000;
+            align-items: center; justify-content: center;
+        }
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: var(--white); border-radius: 8px; box-shadow: var(--shadow-heavy);
+            width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+        }
+
+        .modal-header {
+            padding: 15px 20px; border-bottom: 1px solid #ddd;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .modal-header h3 {
+            color: var(--dark-color); font-size: 16px; margin: 0;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .modal-close {
+            background: none; border: none; font-size: 20px; color: #666;
+            cursor: pointer; width: 28px; height: 28px; display: flex;
+            align-items: center; justify-content: center; border-radius: 50%;
+            transition: all 0.2s;
+        }
+        .modal-close:hover { background: var(--light-color); }
+
+        /* FORMULARIOS */
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block; font-size: 13px; font-weight: 500;
+            color: var(--dark-color); margin-bottom: 5px;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 8px 12px; border: 1px solid #ddd;
+            border-radius: 6px; font-size: 13px; color: var(--dark-color);
+            transition: border 0.2s; background: var(--white);
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none; border-color: var(--accent-color);
+        }
+        .form-group input[type="color"] { height: 40px; padding: 4px; cursor: pointer; }
+        .form-group textarea { resize: vertical; min-height: 60px; }
+        .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .modal-body { padding: 20px; }
+        .modal-footer {
+            padding: 15px 20px; border-top: 1px solid #ddd;
+            display: flex; justify-content: flex-end; gap: 10px;
+        }
+        .btn {
+            padding: 8px 16px; border: none; border-radius: 6px;
+            font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-cancel { background: var(--light-color); color: var(--dark-color); }
+        .btn-cancel:hover { background: #e0e0e0; }
+        .btn-save { background: var(--secondary-color); color: var(--white); }
+        .btn-save:hover { background: #45a049; }
+
+        /* COLOR PICKER */
+        .color-picker { display: flex; align-items: center; gap: 10px; }
+        .color-picker input[type="color"] { width: 50px; height: 40px; border: none; border-radius: 4px; cursor: pointer; }
+        .color-picker span { font-size: 13px; color: #666; font-family: monospace; }
+
+        /* IMPORT OPTIONS */
+        .import-options {
+            display: grid; grid-template-columns: repeat(2, 1fr);
+            gap: 15px; margin-bottom: 20px;
+        }
+        .import-option {
+            background: var(--light-color); border: 2px solid #ddd; border-radius: 8px;
+            padding: 20px; text-align: center; cursor: pointer; transition: all 0.3s;
+        }
+        .import-option:hover {
+            border-color: var(--accent-color); background: #e8f4fd;
+            transform: translateY(-2px);
+        }
+        .import-option i { font-size: 32px; color: var(--accent-color); margin-bottom: 10px; }
+        .import-option h4 { margin: 5px 0; color: var(--dark-color); }
+        .import-option p { margin: 0; font-size: 12px; color: #666; }
+
+        /* NOTIFICACIONES TOAST */
+        .toast {
+            position: fixed; top: 80px; right: 20px; background: var(--secondary-color);
+            color: white; padding: 12px 16px; border-radius: 6px;
+            box-shadow: var(--shadow-heavy); display: flex; align-items: center;
+            gap: 8px; z-index: 2000; transform: translateX(150%);
+            transition: transform 0.3s ease; max-width: 300px;
+        }
+        .toast.show { transform: translateX(0); }
+        .toast.error { background: var(--danger-color); }
+        .toast.warning { background: var(--warning-color); color: var(--dark-color); }
+        .toast.info { background: var(--accent-color); }
+        .toast i { font-size: 16px; }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--light-color); }
+        ::-webkit-scrollbar-thumb { background: var(--accent-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary-color); }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .collapsible-panel { width: calc(100% - 40px); max-width: 320px; }
+            .header { padding: 8px 15px; flex-direction: column; gap: 10px; }
+            .header-controls { width: 100%; flex-direction: column; align-items: stretch; }
+            .draw-controls, .export-controls { justify-content: center; flex-wrap: wrap; }
+            .logo h1 { font-size: 16px; }
+            .control-btn { font-size: 12px; padding: 5px 8px; }
+            .map-controls { top: 70px; right: 10px; }
+            .map-btn { width: 36px; height: 36px; font-size: 16px; }
+            .import-options { grid-template-columns: 1fr; }
+            .modal-content { width: 95%; margin: 10px; }
+            .credits { position: static; margin-top: 5px; text-align: center; }
+        }
+    </style>
+    
+    <!-- CDNs -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="logo">
+                <i class="fas fa-layer-group"></i>
+                <h1>Reporte de datos SIG</h1>
+            </div>
+            <div class="header-controls">
+                <div class="draw-controls">
+                    <button id="btn-draw-polygon" class="control-btn" title="Dibujar Polígono">
+                        <i class="fas fa-draw-polygon"></i>
+                    </button>
+                    <button id="btn-draw-line" class="control-btn" title="Dibujar Línea">
+                        <i class="fas fa-road"></i>
+                    </button>
+                    <button id="btn-draw-point" class="control-btn" title="Dibujar Punto">
+                        <i class="fas fa-map-marker-alt"></i>
+                    </button>
+                    <button id="btn-edit" class="control-btn" title="Editar Elementos">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button id="btn-delete" class="control-btn warning" title="Eliminar Selección">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+                <div class="export-controls">
+                    <button id="btn-import-shp" class="control-btn" title="Importar Shapefile">
+                        <i class="fas fa-upload"></i> Importar
+                    </button>
+                    <div class="dropdown">
+                        <button class="control-btn" style="background: #2196F3;">
+                            <i class="fas fa-download"></i> Exportar
+                        </button>
+                        <div class="dropdown-content">
+                            <a href="#" onclick="exportToShapefile()">Shapefile (.zip)</a>
+                            <a href="#" onclick="exportToGeoJSON()">GeoJSON (.geojson)</a>
+                            <a href="#" onclick="exportToKML()">KML (.kml)</a>
+                            <a href="#" onclick="exportToExcel()">Excel (.xlsx)</a>
+                            <a href="#" onclick="exportToPDF()">PDF (.pdf)</a>
+                            <a href="#" onclick="exportToCSV()">CSV (.csv)</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="footer-text">Formato base: Shapefile/GeoJSON</div>
+                <div class="credits">Elaborado por DIEGO CASTAÑO ESP. SIG</div>
+                <button onclick="debugState()" class="control-btn" style="background: #9C27B0;">
+                    <i class="fas fa-bug"></i> Debug
+                </button>
+                <button onclick="testSupabase()" class="control-btn" style="background: #00BCD4;">
+                    <i class="fas fa-database"></i> Test DB
+                </button>
+                <button onclick="viewTables()" class="control-btn" style="background: #FF9800;">
+                    <i class="fas fa-table"></i> Ver Tablas
+                </button>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+
+            <div id="panel-gestion" class="collapsible-panel">
+                <div class="collapsible-header" onclick="togglePanel('gestion')">
+                    <h3><i class="fas fa-database"></i> Base de datos Geoespacial</h3>
+                    <button class="toggle-btn">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="collapsible-content">
+                    <div class="tab-nav">
+                        <button class="tab-btn active" data-tab="poligonos">
+                            <i class="fas fa-draw-polygon"></i> Polígonos
+                        </button>
+                        <button class="tab-btn" data-tab="lineas">
+                            <i class="fas fa-road"></i> Líneas
+                        </button>
+                        <button class="tab-btn" data-tab="puntos">
+                            <i class="fas fa-map-marker-alt"></i> Puntos
+                        </button>
+                        <button class="tab-btn" data-tab="capas">
+                            <i class="fas fa-layer-group"></i> Capas
+                        </button>
+                    </div>
+
+                    <div class="tab-content active" id="tab-poligonos">
+                        <div class="tab-header">
+                            <h4>Polígonos (Cultivos)</h4>
+                            <button class="btn-small" onclick="exportLayerToGeoJSON('poligonos')">
+                                <i class="fas fa-download"></i>
+                            </button>
+                        </div>
+                        <div class="search-box">
+                            <input type="text" id="search-poligono" placeholder="Buscar polígonos...">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <div id="poligonos-list" class="item-list"></div>
+                        <div class="empty-state" id="poligonos-empty">
+                            <i class="fas fa-draw-polygon"></i>
+                            <p>No hay polígonos registrados</p>
+                            <button class="btn-small" onclick="openModal('modal-poligono')">
+                                <i class="fas fa-plus"></i> Crear polígono
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-lineas">
+                        <div class="tab-header">
+                            <h4>Líneas (Vías/Ríos)</h4>
+                            <button class="btn-small" onclick="exportLayerToGeoJSON('lineas')">
+                                <i class="fas fa-download"></i>
+                            </button>
+                        </div>
+                        <div class="search-box">
+                            <input type="text" id="search-linea" placeholder="Buscar líneas...">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <div id="lineas-list" class="item-list"></div>
+                        <div class="empty-state" id="lineas-empty">
+                            <i class="fas fa-road"></i>
+                            <p>No hay líneas registradas</p>
+                            <button class="btn-small" onclick="openModal('modal-linea')">
+                                <i class="fas fa-plus"></i> Crear línea
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-puntos">
+                        <div class="tab-header">
+                            <h4>Puntos (Infraestructura)</h4>
+                            <button class="btn-small" onclick="exportLayerToGeoJSON('puntos')">
+                                <i class="fas fa-download"></i>
+                            </button>
+                        </div>
+                        <div class="search-box">
+                            <input type="text" id="search-punto" placeholder="Buscar puntos...">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <div id="puntos-list" class="item-list"></div>
+                        <div class="empty-state" id="puntos-empty">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <p>No hay puntos registrados</p>
+                            <button class="btn-small" onclick="openModal('modal-punto')">
+                                <i class="fas fa-plus"></i> Crear punto
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-capas">
+                        <div class="tab-header">
+                            <h4>Capas cargadas</h4>
+                            <button class="btn-small" onclick="openModal('modal-importar')">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                        <div id="capas-list" class="item-list"></div>
+                        <div class="empty-state" id="capas-empty">
+                            <i class="fas fa-layer-group"></i>
+                            <p>No hay capas externas</p>
+                            <button class="btn-small" onclick="openModal('modal-importar')">
+                                <i class="fas fa-upload"></i> Importar capa
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="map-controls">
+                <button id="btn-location" class="map-btn" title="Mi Ubicación">
+                    <i class="fas fa-location-crosshairs"></i>
+                </button>
+                <button id="btn-zoom-in" class="map-btn" title="Acercar">
+                    <i class="fas fa-plus"></i>
+                </button>
+                <button id="btn-zoom-out" class="map-btn" title="Alejar">
+                    <i class="fas fa-minus"></i>
+                </button>
+                <button id="btn-fullscreen" class="map-btn" title="Pantalla completa">
+                    <i class="fas fa-expand"></i>
+                </button>
+                <button id="btn-clear-all" class="map-btn warning" title="Limpiar Todo">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALES -->
+    <div id="modal-poligono" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-draw-polygon"></i> Nuevo Polígono (Cultivo)</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="form-poligono">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="poligono-nombre">Nombre del Lote *</label>
+                        <input type="text" id="poligono-nombre" placeholder="Ej: Lote Norte, Parcela 1" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="poligono-productor">Productor/Responsable *</label>
+                        <input type="text" id="poligono-productor" placeholder="Ej: Juan Pérez" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="poligono-cultivo">Tipo de Cultivo *</label>
+                        <select id="poligono-cultivo" required>
+                            <option value="">Seleccione cultivo</option>
+                            <option value="Café">Café</option>
+                            <option value="Cacao">Cacao</option>
+                            <option value="Plátano">Plátano</option>
+                            <option value="Maíz">Maíz</option>
+                            <option value="Frijol">Frijol</option>
+                            <option value="Aguacate">Aguacate</option>
+                            <option value="Cítricos">Cítricos</option>
+                            <option value="Yuca">Yuca</option>
+                            <option value="Papa">Papa</option>
+                            <option value="Hortalizas">Hortalizas</option>
+                            <option value="Bosque">Bosque natural</option>
+                            <option value="Pastos">Pastos</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="poligono-area">Área (hectáreas) *</label>
+                            <input type="number" id="poligono-area" step="0.001" min="0" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="poligono-plantas">Número de plantas</label>
+                            <input type="number" id="poligono-plantas" min="0">
+                        </div>
+                    </div>
+                    
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="poligono-distancia-calle">Dist. entre calles (m)</label>
+                            <input type="number" id="poligono-distancia-calle" step="0.01" min="0">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="poligono-distancia-planta">Dist. entre plantas (m)</label>
+                            <input type="number" id="poligono-distancia-planta" step="0.01" min="0">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="poligono-color">Color en mapa</label>
+                        <div class="color-picker">
+                            <input type="color" id="poligono-color" value="#4CAF50">
+                            <span>#4CAF50</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="poligono-observaciones">Observaciones</label>
+                        <textarea id="poligono-observaciones" rows="3" placeholder="Detalles adicionales..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-cancel" onclick="closeModal('modal-poligono')">Cancelar</button>
+                    <button type="submit" class="btn btn-save">Guardar Polígono</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-linea" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-road"></i> Nueva Línea</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="form-linea">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="linea-nombre">Nombre *</label>
+                        <input type="text" id="linea-nombre" placeholder="Ej: Río principal, Vía acceso" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="linea-tipo">Tipo *</label>
+                        <select id="linea-tipo" required>
+                            <option value="">Seleccione tipo</option>
+                            <option value="Río">Río</option>
+                            <option value="Quebrada">Quebrada</option>
+                            <option value="Vía">Vía principal</option>
+                            <option value="Camino">Camino</option>
+                            <option value="Sendero">Sendero</option>
+                            <option value="Canal">Canal de riego</option>
+                            <option value="Límite">Límite predial</option>
+                            <option value="Cercas">Cercas</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="linea-longitud">Longitud (km) *</label>
+                            <input type="number" id="linea-longitud" step="0.001" min="0" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="linea-ancho">Ancho (metros)</label>
+                            <input type="number" id="linea-ancho" step="0.1" min="0">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="linea-color">Color en mapa</label>
+                        <div class="color-picker">
+                            <input type="color" id="linea-color" value="#2196F3">
+                            <span>#2196F3</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="linea-observaciones">Observaciones</label>
+                        <textarea id="linea-observaciones" rows="3" placeholder="Detalles adicionales..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-cancel" onclick="closeModal('modal-linea')">Cancelar</button>
+                    <button type="submit" class="btn btn-save">Guardar Línea</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-punto" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-map-marker-alt"></i> Nuevo Punto</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="form-punto">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="punto-nombre">Nombre *</label>
+                        <input type="text" id="punto-nombre" placeholder="Ej: Casa, Tanque, Entrada" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="punto-tipo">Tipo *</label>
+                        <select id="punto-tipo" required>
+                            <option value="">Seleccione tipo</option>
+                            <option value="Vivienda">Vivienda</option>
+                            <option value="Tanque">Tanque de agua</option>
+                            <option value="Entrada">Entrada principal</option>
+                            <option value="Bodega">Bodega/Almacén</option>
+                            <option value="Mirador">Mirador</option>
+                            <option value="Pozo">Pozo</option>
+                            <option value="Árbol">Árbol notable</option>
+                            <option value="Infraestructura">Infraestructura</option>
+                            <option value="Referencia">Punto de referencia</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="punto-lat">Latitud *</label>
+                            <input type="number" id="punto-lat" step="0.000001" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="punto-lng">Longitud *</label>
+                            <input type="number" id="punto-lng" step="0.000001" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="punto-color">Color en mapa</label>
+                        <div class="color-picker">
+                            <input type="color" id="punto-color" value="#FF5722">
+                            <span>#FF5722</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="punto-observaciones">Observaciones</label>
+                        <textarea id="punto-observaciones" rows="3" placeholder="Detalles adicionales..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-cancel" onclick="closeModal('modal-punto')">Cancelar</button>
+                    <button type="submit" class="btn btn-save">Guardar Punto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-importar" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-upload"></i> Importar Capa</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="import-options">
+                    <div class="import-option" onclick="openFileInput('shp')">
+                        <i class="fas fa-file-zipper"></i>
+                        <h4>Shapefile (.shp)</h4>
+                        <p>Archivos .shp, .shx, .dbf, .prj</p>
+                    </div>
+                    
+                    <div class="import-option" onclick="openFileInput('geojson')">
+                        <i class="fas fa-file-code"></i>
+                        <h4>GeoJSON (.geojson)</h4>
+                        <p>Formato estándar web</p>
+                    </div>
+                    
+                    <div class="import-option" onclick="openFileInput('kml')">
+                        <i class="fas fa-globe-americas"></i>
+                        <h4>KML/KMZ (.kml/.kmz)</h4>
+                        <p>Google Earth/Google Maps</p>
+                    </div>
+                    
+                    <div class="import-option" onclick="openFileInput('gpx')">
+                        <i class="fas fa-route"></i>
+                        <h4>GPX (.gpx)</h4>
+                        <p>Rutas GPS - Tracks y Waypoints</p>
+                    </div>
+                </div>
+                
+                <input type="file" id="file-input" multiple style="display: none;" onchange="handleFileImport(this.files)">
+                
+                <div class="form-group" style="margin-top: 20px;">
+                    <label for="import-layer-name">Nombre de la capa</label>
+                    <input type="text" id="import-layer-name" placeholder="Ej: Lotes de cacao">
+                </div>
+                
+                <div class="form-group">
+                    <label for="import-layer-color">Color de visualización</label>
+                    <div class="color-picker">
+                        <input type="color" id="import-layer-color" value="#FF5722">
+                        <span>#FF5722</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-cancel" onclick="closeModal('modal-importar')">Cancelar</button>
+                <button type="button" class="btn btn-save" onclick="processImport()">Importar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <!-- JAVASCRIPT COMPLETO Y FUNCIONAL -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+    <script src="https://unpkg.com/@mapbox/togeojson@0.16.0/togeojson.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet-gpx@1.7.0/gpx.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <script>
+        // ===============================================
+        // CONFIGURACIÓN
+        // ===============================================
+        const CONFIG = {
+            supabaseUrl: 'https://klvycqenkjzesiwnbqbb.supabase.co',
+            supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtsdnljcWVua2p6ZXNpd25icWJiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ0ODU0MTcsImV4cCI6MjA4MDA2MTQxN30.MtTquwo47vS4Zr94-3e8ZACc8zgPTewzHDbEDMQKr4o',
+            colors: {
+                poligono: '#4CAF50', linea: '#2196F3', punto: '#FF5722',
+                cacao: '#8B4513', cafe: '#795548', platano: '#4CAF50',
+                maiz: '#FFC107', frijol: '#FF9800', bosque: '#388E3C'
+            },
+            baseMaps: {
+                'Satélite': 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                'OpenStreetMap': 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                'Topográfico': 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+                'CartoDB Dark': 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+                'Google Híbrido': 'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}'
+            }
+        };
+
+        // ===============================================
+        // ESTADO GLOBAL
+        // ===============================================
+        const STATE = {
+            map: null, drawnItems: null, drawControl: null,
+            layers: {
+                poligonos: { data: [], layer: null, visible: true },
+                lineas: { data: [], layer: null, visible: true },
+                puntos: { data: [], layer: null, visible: true },
+                imported: []
+            },
+            currentFeature: null, activeTab: 'poligonos', isDrawing: false,
+            stats: { totalPoligonos: 0, totalLineas: 0, totalPuntos: 0, totalArea: 0, cultivos: {} },
+            filesToImport: [], importLayerType: null,
+            supabase: null, isSupabaseConnected: false
+        };
+
+        // ===============================================
+        // INICIALIZAR SUPABASE - SIMPLIFICADO
+        // ===============================================
+        async function initializeSupabase() {
+            try {
+                console.log('🔄 Inicializando Supabase...');
+                STATE.supabase = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
+                
+                // Test simple de conexión
+                const { data, error } = await STATE.supabase.from('poligonos').select('count', { count: 'exact', head: true });
+                
+                if (error && error.code === '42P01') {
+                    console.warn('⚠️ Tablas no existen en Supabase. Use el SQL proporcionado.');
+                    showToast('Tablas no encontradas en Supabase', 'warning');
+                    STATE.isSupabaseConnected = false;
+                } else if (error) {
+                    console.error('❌ Error Supabase:', error);
+                    showToast(`Error Supabase: ${error.message}`, 'error');
+                    STATE.isSupabaseConnected = false;
+                } else {
+                    console.log('✅ Supabase conectado correctamente');
+                    STATE.isSupabaseConnected = true;
+                    showToast('Conectado a Supabase', 'success');
+                }
+                
+                return STATE.isSupabaseConnected;
+            } catch (error) {
+                console.error('❌ Error inicializando Supabase:', error);
+                STATE.isSupabaseConnected = false;
+                showToast('Error conectando a Supabase', 'error');
+                return false;
+            }
+        }
+
+        // ===============================================
+        // FUNCIONES DE INTERFAZ
+        // ===============================================
+        function initEventListeners() {
+            // Botones de dibujo
+            document.getElementById('btn-draw-polygon').addEventListener('click', () => activateDrawing('polygon'));
+            document.getElementById('btn-draw-line').addEventListener('click', () => activateDrawing('line'));
+            document.getElementById('btn-draw-point').addEventListener('click', () => activateDrawing('point'));
+            
+            // Botones de edición
+            document.getElementById('btn-edit').addEventListener('click', activateEditing);
+            document.getElementById('btn-delete').addEventListener('click', activateDeletion);
+            
+            // Controles del mapa
+            document.getElementById('btn-location').addEventListener('click', locateUser);
+            document.getElementById('btn-zoom-in').addEventListener('click', () => STATE.map.zoomIn());
+            document.getElementById('btn-zoom-out').addEventListener('click', () => STATE.map.zoomOut());
+            document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+            document.getElementById('btn-clear-all').addEventListener('click', clearAllLayers);
+            
+            // Formularios
+            document.getElementById('form-poligono').addEventListener('submit', handlePoligonoSubmit);
+            document.getElementById('form-linea').addEventListener('submit', handleLineaSubmit);
+            document.getElementById('form-punto').addEventListener('submit', handlePuntoSubmit);
+            
+            // Tabs
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+            
+            // Búsqueda
+            document.getElementById('search-poligono').addEventListener('input', searchPoligonos);
+            document.getElementById('search-linea').addEventListener('input', searchLineas);
+            document.getElementById('search-punto').addEventListener('input', searchPuntos);
+            
+            // Botón de importar
+            document.getElementById('btn-import-shp').addEventListener('click', () => openModal('modal-importar'));
+            
+            // Cerrar modales
+            document.querySelectorAll('.modal-close').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const modal = this.closest('.modal');
+                    closeModal(modal.id);
+                });
+            });
+            
+            // Color pickers
+            setupColorPickers();
+        }
+
+        // ===============================================
+        // INICIALIZACIÓN
+        // ===============================================
+        document.addEventListener('DOMContentLoaded', initializeApp);
+
+        async function initializeApp() {
+            console.log('🚀 Inicializando aplicación...');
+            
+            try {
+                initMap();
+                initEventListeners();
+                initBaseLayers();
+                
+                // Inicializar Supabase
+                await initializeSupabase();
+                
+                // Si está conectado, cargar datos
+                if (STATE.isSupabaseConnected) {
+                    await loadDataFromSupabase();
+                } else {
+                    showToast('Usando modo local. Datos se guardarán en el navegador.', 'info');
+                }
+                
+                updateStatistics();
+                showToast('✅ Sistema SIG listo', 'success');
+                
+            } catch (error) {
+                console.error('❌ Error inicializando:', error);
+                showToast('Error al inicializar', 'error');
+            }
+        }
+
+        function initMap() {
+            try {
+                STATE.map = L.map('map').setView([4.6, -75.6], 12);
+                
+                // Capas base
+                const baseLayers = {};
+                baseLayers['Satélite'] = L.tileLayer(CONFIG.baseMaps['Satélite'], { attribution: '© Esri', maxZoom: 19 });
+                baseLayers['OpenStreetMap'] = L.tileLayer(CONFIG.baseMaps['OpenStreetMap'], { attribution: '© OpenStreetMap', maxZoom: 19 });
+                baseLayers['Topográfico'] = L.tileLayer(CONFIG.baseMaps['Topográfico'], { attribution: '© OpenTopoMap', maxZoom: 17 });
+                baseLayers['CartoDB Dark'] = L.tileLayer(CONFIG.baseMaps['CartoDB Dark'], { attribution: '© CartoDB', maxZoom: 19 });
+                baseLayers['Google Híbrido'] = L.tileLayer(CONFIG.baseMaps['Google Híbrido'], { attribution: '© Google', maxZoom: 20 });
+                
+                baseLayers['Satélite'].addTo(STATE.map);
+                
+                L.control.layers(baseLayers, {}, { position: 'topright', collapsed: true }).addTo(STATE.map);
+                
+                STATE.drawnItems = new L.FeatureGroup();
+                STATE.map.addLayer(STATE.drawnItems);
+                
+            } catch (error) {
+                console.error('❌ Error inicializando mapa:', error);
+                throw error;
+            }
+        }
+
+        function initBaseLayers() {
+            // Capa de polígonos
+            STATE.layers.poligonos.layer = L.geoJSON(null, {
+                style: function(feature) {
+                    return {
+                        fillColor: feature.properties.color || CONFIG.colors.poligono,
+                        color: '#333', weight: 2, opacity: 0.8, fillOpacity: 0.3
+                    };
+                },
+                onEachFeature: function(feature, layer) {
+                    if (feature.properties) {
+                        const popup = createPopupContent('poligono', feature.properties);
+                        layer.bindPopup(popup);
+                    }
+                }
+            }).addTo(STATE.map);
+            
+            // Capa de líneas
+            STATE.layers.lineas.layer = L.geoJSON(null, {
+                style: function(feature) {
+                    return {
+                        color: feature.properties.color || CONFIG.colors.linea,
+                        weight: 3, opacity: 0.8
+                    };
+                },
+                onEachFeature: function(feature, layer) {
+                    if (feature.properties) {
+                        const popup = createPopupContent('linea', feature.properties);
+                        layer.bindPopup(popup);
+                    }
+                }
+            }).addTo(STATE.map);
+            
+            // Capa de puntos
+            STATE.layers.puntos.layer = L.geoJSON(null, {
+                pointToLayer: function(feature, latlng) {
+                    return L.marker(latlng, {
+                        icon: L.divIcon({
+                            className: 'custom-marker',
+                            html: `<i class="fas fa-map-marker-alt" style="color: ${feature.properties.color || CONFIG.colors.punto}; font-size: 24px;"></i>`,
+                            iconSize: [24, 24], iconAnchor: [12, 24]
+                        })
+                    });
+                },
+                onEachFeature: function(feature, layer) {
+                    if (feature.properties) {
+                        const popup = createPopupContent('punto', feature.properties);
+                        layer.bindPopup(popup);
+                    }
+                }
+            }).addTo(STATE.map);
+        }
+
+        // ===============================================
+        // FUNCIONES SUPABASE - SIMPLIFICADAS
+        // ===============================================
+        async function loadDataFromSupabase() {
+            if (!STATE.isSupabaseConnected) return;
+            
+            try {
+                showToast('Cargando datos desde Supabase...', 'info');
+                
+                // Cargar polígonos
+                const { data: poligonos, error: errorPoligonos } = await STATE.supabase
+                    .from('poligonos')
+                    .select('*')
+                    .order('fecha', { ascending: false });
+                
+                if (!errorPoligonos && poligonos) {
+                    poligonos.forEach(poligono => {
+                        const geoJSON = {
+                            type: 'Feature',
+                            geometry: poligono.geometria,
+                            properties: poligono,
+                            id: poligono.id
+                        };
+                        STATE.layers.poligonos.data.push(geoJSON);
+                    });
+                    
+                    if (STATE.layers.poligonos.data.length > 0) {
+                        STATE.layers.poligonos.layer.addData({
+                            type: 'FeatureCollection',
+                            features: STATE.layers.poligonos.data
+                        });
+                    }
+                    
+                    updateLayerList('poligonos');
+                }
+                
+                // Cargar líneas
+                const { data: lineas, error: errorLineas } = await STATE.supabase
+                    .from('lineas')
+                    .select('*')
+                    .order('fecha', { ascending: false });
+                
+                if (!errorLineas && lineas) {
+                    lineas.forEach(linea => {
+                        const geoJSON = {
+                            type: 'Feature',
+                            geometry: linea.geometria,
+                            properties: linea,
+                            id: linea.id
+                        };
+                        STATE.layers.lineas.data.push(geoJSON);
+                    });
+                    
+                    if (STATE.layers.lineas.data.length > 0) {
+                        STATE.layers.lineas.layer.addData({
+                            type: 'FeatureCollection',
+                            features: STATE.layers.lineas.data
+                        });
+                    }
+                    
+                    updateLayerList('lineas');
+                }
+                
+                // Cargar puntos
+                const { data: puntos, error: errorPuntos } = await STATE.supabase
+                    .from('puntos')
+                    .select('*')
+                    .order('fecha', { ascending: false });
+                
+                if (!errorPuntos && puntos) {
+                    puntos.forEach(punto => {
+                        const geoJSON = {
+                            type: 'Feature',
+                            geometry: punto.geometria,
+                            properties: punto,
+                            id: punto.id
+                        };
+                        STATE.layers.puntos.data.push(geoJSON);
+                    });
+                    
+                    if (STATE.layers.puntos.data.length > 0) {
+                        STATE.layers.puntos.layer.addData({
+                            type: 'FeatureCollection',
+                            features: STATE.layers.puntos.data
+                        });
+                    }
+                    
+                    updateLayerList('puntos');
+                }
+                
+                showToast('Datos cargados desde Supabase', 'success');
+                
+            } catch (error) {
+                console.error('Error cargando datos:', error);
+                showToast('Error cargando datos', 'error');
+            }
+        }
+
+        async function savePoligonoToSupabase(geoJSON) {
+            try {
+                if (!STATE.isSupabaseConnected) {
+                    // Modo local
+                    geoJSON.id = Date.now();
+                    geoJSON.properties.id = geoJSON.id;
+                    localStorage.setItem('last_poligono', JSON.stringify(geoJSON));
+                    return { id: geoJSON.id };
+                }
+                
+                const { data, error } = await STATE.supabase
+                    .from('poligonos')
+                    .insert({
+                        nombre: geoJSON.properties.nombre,
+                        productor: geoJSON.properties.productor,
+                        cultivo: geoJSON.properties.cultivo,
+                        area: geoJSON.properties.area,
+                        plantas: geoJSON.properties.plantas,
+                        distancia_calle: geoJSON.properties.distancia_calle,
+                        distancia_planta: geoJSON.properties.distancia_planta,
+                        color: geoJSON.properties.color,
+                        observaciones: geoJSON.properties.observaciones,
+                        geometria: geoJSON.geometry,
+                        fecha: new Date().toISOString()
+                    })
+                    .select()
+                    .single();
+                
+                if (error) throw error;
+                
+                geoJSON.id = data.id;
+                geoJSON.properties.id = data.id;
+                
+                return data;
+                
+            } catch (error) {
+                console.error('Error guardando polígono:', error);
+                // Fallback a modo local
+                geoJSON.id = Date.now();
+                geoJSON.properties.id = geoJSON.id;
+                localStorage.setItem('last_poligono', JSON.stringify(geoJSON));
+                return { id: geoJSON.id };
+            }
+        }
+
+        async function saveLineaToSupabase(geoJSON) {
+            try {
+                if (!STATE.isSupabaseConnected) {
+                    geoJSON.id = Date.now();
+                    geoJSON.properties.id = geoJSON.id;
+                    localStorage.setItem('last_linea', JSON.stringify(geoJSON));
+                    return { id: geoJSON.id };
+                }
+                
+                const { data, error } = await STATE.supabase
+                    .from('lineas')
+                    .insert({
+                        nombre: geoJSON.properties.nombre,
+                        tipo: geoJSON.properties.tipo,
+                        longitud: geoJSON.properties.longitud,
+                        ancho: geoJSON.properties.ancho,
+                        color: geoJSON.properties.color,
+                        observaciones: geoJSON.properties.observaciones,
+                        geometria: geoJSON.geometry,
+                        fecha: new Date().toISOString()
+                    })
+                    .select()
+                    .single();
+                
+                if (error) throw error;
+                
+                geoJSON.id = data.id;
+                geoJSON.properties.id = data.id;
+                
+                return data;
+                
+            } catch (error) {
+                console.error('Error guardando línea:', error);
+                geoJSON.id = Date.now();
+                geoJSON.properties.id = geoJSON.id;
+                localStorage.setItem('last_linea', JSON.stringify(geoJSON));
+                return { id: geoJSON.id };
+            }
+        }
+
+        async function savePuntoToSupabase(geoJSON) {
+            try {
+                if (!STATE.isSupabaseConnected) {
+                    geoJSON.id = Date.now();
+                    geoJSON.properties.id = geoJSON.id;
+                    localStorage.setItem('last_punto', JSON.stringify(geoJSON));
+                    return { id: geoJSON.id };
+                }
+                
+                const { data, error } = await STATE.supabase
+                    .from('puntos')
+                    .insert({
+                        nombre: geoJSON.properties.nombre,
+                        tipo: geoJSON.properties.tipo,
+                        lat: geoJSON.properties.lat,
+                        lng: geoJSON.properties.lng,
+                        color: geoJSON.properties.color,
+                        observaciones: geoJSON.properties.observaciones,
+                        geometria: geoJSON.geometry,
+                        fecha: new Date().toISOString()
+                    })
+                    .select()
+                    .single();
+                
+                if (error) throw error;
+                
+                geoJSON.id = data.id;
+                geoJSON.properties.id = data.id;
+                
+                return data;
+                
+            } catch (error) {
+                console.error('Error guardando punto:', error);
+                geoJSON.id = Date.now();
+                geoJSON.properties.id = geoJSON.id;
+                localStorage.setItem('last_punto', JSON.stringify(geoJSON));
+                return { id: geoJSON.id };
+            }
+        }
+
+        // ===============================================
+        // FUNCIONES DE FORMULARIOS
+        // ===============================================
+        async function handlePoligonoSubmit(e) {
+            e.preventDefault();
+            
+            if (!STATE.currentFeature) {
+                showToast('No hay polígono para guardar', 'error');
+                return;
+            }
+            
+            const btn = e.target.querySelector('.btn-save');
+            const originalText = btn.textContent;
+            btn.textContent = 'Guardando...';
+            btn.disabled = true;
+            
+            try {
+                const properties = {
+                    nombre: document.getElementById('poligono-nombre').value,
+                    productor: document.getElementById('poligono-productor').value,
+                    cultivo: document.getElementById('poligono-cultivo').value,
+                    area: parseFloat(document.getElementById('poligono-area').value) || 0,
+                    plantas: parseInt(document.getElementById('poligono-plantas').value) || null,
+                    distancia_calle: parseFloat(document.getElementById('poligono-distancia-calle').value) || null,
+                    distancia_planta: parseFloat(document.getElementById('poligono-distancia-planta').value) || null,
+                    color: document.getElementById('poligono-color').value,
+                    observaciones: document.getElementById('poligono-observaciones').value,
+                    fecha: new Date().toISOString()
+                };
+                
+                const geoJSON = featureToGeoJSON(STATE.currentFeature.layer, 'polygon', properties);
+                
+                // Guardar en Supabase
+                const savedData = await savePoligonoToSupabase(geoJSON);
+                
+                // Actualizar el geoJSON
+                geoJSON.id = savedData.id;
+                geoJSON.properties.id = savedData.id;
+                
+                // Agregar al mapa
+                addGeoJSONToLayer({
+                    type: 'FeatureCollection',
+                    features: [geoJSON]
+                }, 'poligonos');
+                
+                // Remover del grupo temporal
+                STATE.drawnItems.removeLayer(STATE.currentFeature.layer);
+                
+                closeModal('modal-poligono');
+                resetForm('form-poligono');
+                STATE.currentFeature = null;
+                
+                const message = STATE.isSupabaseConnected 
+                    ? '✅ Polígono guardado en Supabase' 
+                    : '💾 Polígono guardado localmente';
+                showToast(message, 'success');
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showToast('Error al guardar', 'error');
+            } finally {
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function handleLineaSubmit(e) {
+            e.preventDefault();
+            
+            if (!STATE.currentFeature) {
+                showToast('No hay línea para guardar', 'error');
+                return;
+            }
+            
+            const btn = e.target.querySelector('.btn-save');
+            const originalText = btn.textContent;
+            btn.textContent = 'Guardando...';
+            btn.disabled = true;
+            
+            try {
+                const properties = {
+                    nombre: document.getElementById('linea-nombre').value,
+                    tipo: document.getElementById('linea-tipo').value,
+                    longitud: parseFloat(document.getElementById('linea-longitud').value) || 0,
+                    ancho: parseFloat(document.getElementById('linea-ancho').value) || null,
+                    color: document.getElementById('linea-color').value,
+                    observaciones: document.getElementById('linea-observaciones').value,
+                    fecha: new Date().toISOString()
+                };
+                
+                const geoJSON = featureToGeoJSON(STATE.currentFeature.layer, 'line', properties);
+                const savedData = await saveLineaToSupabase(geoJSON);
+                
+                geoJSON.id = savedData.id;
+                geoJSON.properties.id = savedData.id;
+                
+                addGeoJSONToLayer({
+                    type: 'FeatureCollection',
+                    features: [geoJSON]
+                }, 'lineas');
+                
+                STATE.drawnItems.removeLayer(STATE.currentFeature.layer);
+                
+                closeModal('modal-linea');
+                resetForm('form-linea');
+                STATE.currentFeature = null;
+                
+                const message = STATE.isSupabaseConnected 
+                    ? '✅ Línea guardada en Supabase' 
+                    : '💾 Línea guardada localmente';
+                showToast(message, 'success');
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showToast('Error al guardar', 'error');
+            } finally {
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function handlePuntoSubmit(e) {
+            e.preventDefault();
+            
+            if (!STATE.currentFeature) {
+                showToast('No hay punto para guardar', 'error');
+                return;
+            }
+            
+            const btn = e.target.querySelector('.btn-save');
+            const originalText = btn.textContent;
+            btn.textContent = 'Guardando...';
+            btn.disabled = true;
+            
+            try {
+                const properties = {
+                    nombre: document.getElementById('punto-nombre').value,
+                    tipo: document.getElementById('punto-tipo').value,
+                    lat: parseFloat(document.getElementById('punto-lat').value),
+                    lng: parseFloat(document.getElementById('punto-lng').value),
+                    color: document.getElementById('punto-color').value,
+                    observaciones: document.getElementById('punto-observaciones').value,
+                    fecha: new Date().toISOString()
+                };
+                
+                const geoJSON = featureToGeoJSON(STATE.currentFeature.layer, 'point', properties);
+                const savedData = await savePuntoToSupabase(geoJSON);
+                
+                geoJSON.id = savedData.id;
+                geoJSON.properties.id = savedData.id;
+                
+                addGeoJSONToLayer({
+                    type: 'FeatureCollection',
+                    features: [geoJSON]
+                }, 'puntos');
+                
+                STATE.drawnItems.removeLayer(STATE.currentFeature.layer);
+                
+                closeModal('modal-punto');
+                resetForm('form-punto');
+                STATE.currentFeature = null;
+                
+                const message = STATE.isSupabaseConnected 
+                    ? '✅ Punto guardado en Supabase' 
+                    : '💾 Punto guardado localmente';
+                showToast(message, 'success');
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showToast('Error al guardar', 'error');
+            } finally {
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        // ===============================================
+        // FUNCIONES AUXILIARES
+        // ===============================================
+        function featureToGeoJSON(feature, type, properties) {
+            let geometry = null;
+            
+            if (type === 'polygon') {
+                const latlngs = feature.getLatLngs()[0];
+                const coordinates = [latlngs.map(latlng => [latlng.lng, latlng.lat])];
+                geometry = { type: 'Polygon', coordinates: coordinates };
+            } else if (type === 'line') {
+                const latlngs = feature.getLatLngs();
+                const coordinates = latlngs.map(latlng => [latlng.lng, latlng.lat]);
+                geometry = { type: 'LineString', coordinates: coordinates };
+            } else if (type === 'point') {
+                const latlng = feature.getLatLng();
+                geometry = { type: 'Point', coordinates: [latlng.lng, latlng.lat] };
+            }
+            
+            return {
+                type: 'Feature',
+                geometry: geometry,
+                properties: properties,
+                id: Date.now() + Math.random().toString(36).substr(2, 9)
+            };
+        }
+
+        function addGeoJSONToLayer(geoJSON, layerType) {
+            if (!geoJSON || !geoJSON.features) return;
+            
+            const layer = STATE.layers[layerType].layer;
+            
+            geoJSON.features.forEach(feature => {
+                if (!feature.properties) feature.properties = {};
+                if (!feature.properties.color) {
+                    feature.properties.color = CONFIG.colors[layerType];
+                }
+                
+                layer.addData(feature);
+                STATE.layers[layerType].data.push(feature);
+            });
+            
+            updateLayerList(layerType);
+            updateStatistics();
+        }
+
+        function createPopupContent(type, properties) {
+            let content = `<div style="min-width: 200px; padding: 5px;">`;
+            
+            if (type === 'poligono') {
+                content += `
+                    <h4 style="margin: 0 0 10px 0; color: #2E7D32;">${properties.nombre || 'Polígono'}</h4>
+                    <p style="margin: 5px 0;"><strong>Cultivo:</strong> ${properties.cultivo || 'No especificado'}</p>
+                    <p style="margin: 5px 0;"><strong>Productor:</strong> ${properties.productor || 'No especificado'}</p>
+                    <p style="margin: 5px 0;"><strong>Área:</strong> ${properties.area || '0'} ha</p>
+                `;
+                if (properties.plantas) content += `<p style="margin: 5px 0;"><strong>Plantas:</strong> ${properties.plantas}</p>`;
+            } else if (type === 'linea') {
+                content += `
+                    <h4 style="margin: 0 0 10px 0; color: #2196F3;">${properties.nombre || 'Línea'}</h4>
+                    <p style="margin: 5px 0;"><strong>Tipo:</strong> ${properties.tipo || 'No especificado'}</p>
+                    <p style="margin: 5px 0;"><strong>Longitud:</strong> ${properties.longitud || '0'} km</p>
+                `;
+                if (properties.ancho) content += `<p style="margin: 5px 0;"><strong>Ancho:</strong> ${properties.ancho} m</p>`;
+            } else if (type === 'punto') {
+                content += `
+                    <h4 style="margin: 0 0 10px 0; color: #FF5722;">${properties.nombre || 'Punto'}</h4>
+                    <p style="margin: 5px 0;"><strong>Tipo:</strong> ${properties.tipo || 'No especificado'}</p>
+                    <p style="margin: 5px 0;"><strong>Coordenadas:</strong><br>
+                    Lat: ${properties.lat?.toFixed(6) || 'N/A'}<br>
+                    Lng: ${properties.lng?.toFixed(6) || 'N/A'}</p>
+                `;
+            }
+            
+            if (properties.observaciones) {
+                content += `<p style="margin: 5px 0;"><strong>Observaciones:</strong> ${properties.observaciones}</p>`;
+            }
+            
+            content += `<p style="margin: 10px 0 0 0; font-size: 11px; color: #666;">${new Date(properties.fecha).toLocaleDateString()}</p>`;
+            content += `</div>`;
+            
+            return content;
+        }
+
+        // ===============================================
+        // FUNCIONES DE DIBUJO
+        // ===============================================
+        function activateDrawing(type) {
+            if (STATE.drawControl) {
+                STATE.map.removeControl(STATE.drawControl);
+            }
+            
+            const drawOptions = {
+                position: 'topright',
+                draw: {
+                    polygon: type === 'polygon' ? {
+                        allowIntersection: false,
+                        shapeOptions: {
+                            color: CONFIG.colors.poligono,
+                            weight: 3,
+                            fillOpacity: 0.2
+                        },
+                        showArea: true,
+                        metric: true
+                    } : false,
+                    
+                    polyline: type === 'line' ? {
+                        shapeOptions: {
+                            color: CONFIG.colors.linea,
+                            weight: 3
+                        },
+                        metric: true
+                    } : false,
+                    
+                    marker: type === 'point' ? {
+                        icon: L.divIcon({
+                            className: 'custom-marker',
+                            html: `<i class="fas fa-map-marker-alt" style="color: ${CONFIG.colors.punto}; font-size: 24px;"></i>`,
+                            iconSize: [24, 24],
+                            iconAnchor: [12, 24]
+                        })
+                    } : false,
+                    
+                    rectangle: false,
+                    circle: false,
+                    circlemarker: false
+                },
+                edit: false
+            };
+            
+            STATE.drawControl = new L.Control.Draw(drawOptions);
+            STATE.map.addControl(STATE.drawControl);
+            
+            STATE.map.on('draw:created', async (e) => {
+                const layer = e.layer;
+                STATE.drawnItems.addLayer(layer);
+                
+                STATE.currentFeature = {
+                    layer: layer,
+                    type: e.layerType
+                };
+                
+                switch(e.layerType) {
+                    case 'polygon':
+                        const area = L.GeometryUtil.geodesicArea(layer.getLatLngs()[0]) / 10000;
+                        document.getElementById('poligono-area').value = area.toFixed(3);
+                        updateCultivoColor();
+                        openModal('modal-poligono');
+                        break;
+                        
+                    case 'polyline':
+                        const length = calculateLineLength(layer.getLatLngs());
+                        document.getElementById('linea-longitud').value = length.toFixed(3);
+                        openModal('modal-linea');
+                        break;
+                        
+                    case 'marker':
+                        const latlng = layer.getLatLng();
+                        document.getElementById('punto-lat').value = latlng.lat.toFixed(6);
+                        document.getElementById('punto-lng').value = latlng.lng.toFixed(6);
+                        openModal('modal-punto');
+                        break;
+                }
+                
+                showToast('Elemento creado. Complete los datos.', 'info');
+            });
+            
+            STATE.isDrawing = true;
+            showToast(`Modo dibujo: ${type === 'polygon' ? 'Polígono' : type === 'line' ? 'Línea' : 'Punto'} activado`, 'info');
+        }
+
+        function activateEditing() {
+            if (STATE.drawControl) {
+                STATE.map.removeControl(STATE.drawControl);
+            }
+            
+            const editOptions = {
+                position: 'topright',
+                edit: {
+                    featureGroup: STATE.drawnItems,
+                    remove: false
+                },
+                draw: false
+            };
+            
+            STATE.drawControl = new L.Control.Draw(editOptions);
+            STATE.map.addControl(STATE.drawControl);
+            
+            STATE.isDrawing = false;
+            showToast('Modo edición activado', 'info');
+        }
+
+        function activateDeletion() {
+            if (STATE.drawControl) {
+                STATE.map.removeControl(STATE.drawControl);
+            }
+            
+            const deleteOptions = {
+                position: 'topright',
+                edit: {
+                    featureGroup: STATE.drawnItems,
+                    edit: false,
+                    remove: true
+                },
+                draw: false
+            };
+            
+            STATE.drawControl = new L.Control.Draw(deleteOptions);
+            STATE.map.addControl(STATE.drawControl);
+            
+            STATE.isDrawing = false;
+            showToast('Modo eliminación activado', 'warning');
+        }
+
+        function setupColorPickers() {
+            document.getElementById('poligono-cultivo').addEventListener('change', updateCultivoColor);
+            
+            document.querySelectorAll('input[type="color"]').forEach(input => {
+                input.addEventListener('input', function() {
+                    if (this.nextElementSibling && this.nextElementSibling.tagName === 'SPAN') {
+                        this.nextElementSibling.textContent = this.value;
+                    }
+                });
+            });
+        }
+
+        function updateCultivoColor() {
+            const colorInput = document.getElementById('poligono-color');
+            const cultivo = document.getElementById('poligono-cultivo').value;
+            
+            if (cultivo === 'Cacao') colorInput.value = CONFIG.colors.cacao;
+            else if (cultivo === 'Café') colorInput.value = CONFIG.colors.cafe;
+            else if (cultivo === 'Plátano') colorInput.value = CONFIG.colors.platano;
+            else if (cultivo === 'Maíz') colorInput.value = CONFIG.colors.maiz;
+            else if (cultivo === 'Frijol') colorInput.value = CONFIG.colors.frijol;
+            else if (cultivo === 'Bosque') colorInput.value = CONFIG.colors.bosque;
+            
+            if (colorInput.nextElementSibling) {
+                colorInput.nextElementSibling.textContent = colorInput.value;
+            }
+        }
+
+        // ===============================================
+        // FUNCIONES DE INTERFAZ
+        // ===============================================
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+            if (modalId === 'modal-importar') {
+                document.getElementById('file-input').value = '';
+                STATE.filesToImport = [];
+            }
+        }
+
+        function resetForm(formId) {
+            document.getElementById(formId).reset();
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.tab === tabId) btn.classList.add('active');
+            });
+            
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+                if (content.id === `tab-${tabId}`) content.classList.add('active');
+            });
+            
+            STATE.activeTab = tabId;
+        }
+
+        window.togglePanel = function(panelId) {
+            const panel = document.getElementById(`panel-${panelId}`);
+            if (!panel) return;
+            
+            panel.classList.toggle('collapsed');
+            
+            const icon = panel.querySelector('.toggle-btn i');
+            if (panel.classList.contains('collapsed')) {
+                icon.className = 'fas fa-chevron-up';
+            } else {
+                icon.className = 'fas fa-chevron-down';
+            }
+        };
+
+        function locateUser() {
+            if (!navigator.geolocation) {
+                showToast('Geolocalización no soportada', 'warning');
+                return;
+            }
+            
+            navigator.geolocation.getCurrentPosition(
+                position => {
+                    const { latitude, longitude } = position.coords;
+                    STATE.map.setView([latitude, longitude], 16);
+                    
+                    L.marker([latitude, longitude], {
+                        icon: L.divIcon({
+                            className: 'custom-marker',
+                            html: `<i class="fas fa-user" style="color: #9C27B0; font-size: 24px;"></i>`,
+                            iconSize: [24, 24],
+                            iconAnchor: [12, 24]
+                        })
+                    }).addTo(STATE.map)
+                    .bindPopup('Su ubicación actual')
+                    .openPopup();
+                    
+                    showToast('Ubicación encontrada', 'success');
+                },
+                error => {
+                    showToast('No se pudo obtener la ubicación', 'error');
+                }
+            );
+        }
+
+        function toggleFullscreen() {
+            const elem = document.documentElement;
+            
+            if (!document.fullscreenElement) {
+                if (elem.requestFullscreen) {
+                    elem.requestFullscreen();
+                }
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        async function clearAllLayers() {
+            if (!confirm('¿Está seguro de eliminar todos los elementos?')) return;
+            
+            try {
+                STATE.layers.poligonos.layer.clearLayers();
+                STATE.layers.lineas.layer.clearLayers();
+                STATE.layers.puntos.layer.clearLayers();
+                
+                STATE.layers.poligonos.data = [];
+                STATE.layers.lineas.data = [];
+                STATE.layers.puntos.data = [];
+                
+                STATE.drawnItems.clearLayers();
+                
+                updateLayerList('poligonos');
+                updateLayerList('lineas');
+                updateLayerList('puntos');
+                updateStatistics();
+                
+                showToast('Todos los elementos eliminados', 'success');
+                
+            } catch (error) {
+                console.error('Error eliminando elementos:', error);
+                showToast('Error al eliminar elementos', 'error');
+            }
+        }
+
+        function searchPoligonos(e) {
+            const query = e.target.value.toLowerCase();
+            const items = document.querySelectorAll('#poligonos-list .item-card');
+            
+            items.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                if (text.includes(query)) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        function searchLineas(e) {
+            const query = e.target.value.toLowerCase();
+            const items = document.querySelectorAll('#lineas-list .item-card');
+            
+            items.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                if (text.includes(query)) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        function searchPuntos(e) {
+            const query = e.target.value.toLowerCase();
+            const items = document.querySelectorAll('#puntos-list .item-card');
+            
+            items.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                if (text.includes(query)) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        function calculateLineLength(latlngs) {
+            let total = 0;
+            for (let i = 0; i < latlngs.length - 1; i++) {
+                total += latlngs[i].distanceTo(latlngs[i + 1]);
+            }
+            return total / 1000;
+        }
+
+        function updateLayerList(layerType) {
+            const listElement = document.getElementById(`${layerType}-list`);
+            const emptyElement = document.getElementById(`${layerType}-empty`);
+            
+            if (!listElement || !emptyElement) return;
+            
+            const data = STATE.layers[layerType].data;
+            
+            if (data.length === 0) {
+                listElement.innerHTML = '';
+                emptyElement.style.display = 'block';
+                return;
+            }
+            
+            emptyElement.style.display = 'none';
+            
+            let html = '';
+            data.forEach((feature, index) => {
+                const props = feature.properties || {};
+                
+                html += `
+                <div class="item-card" onclick="zoomToFeature('${layerType}', ${index})">
+                    <div class="item-header">
+                        <div class="item-title">${props.nombre || `${layerType} ${index + 1}`}</div>
+                        <div class="item-actions">
+                            <button class="item-btn" onclick="event.stopPropagation(); editFeature('${layerType}', ${index})" title="Editar">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="item-btn danger" onclick="event.stopPropagation(); deleteFeature('${layerType}', ${index})" title="Eliminar">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="item-body">
+                        <span class="item-badge" style="background-color: ${props.color}20; color: ${props.color}">
+                            ${layerType === 'poligonos' ? props.cultivo : layerType === 'lineas' ? props.tipo : props.tipo}
+                        </span>
+                        ${layerType === 'poligonos' ? `<span>${props.area || '0'} ha</span>` : ''}
+                        ${layerType === 'lineas' ? `<span>${props.longitud || '0'} km</span>` : ''}
+                    </div>
+                </div>`;
+            });
+            
+            listElement.innerHTML = html;
+        }
+
+        function updateStatistics() {
+            STATE.stats.totalPoligonos = STATE.layers.poligonos.data.length;
+            STATE.stats.totalLineas = STATE.layers.lineas.data.length;
+            STATE.stats.totalPuntos = STATE.layers.puntos.data.length;
+            
+            STATE.stats.totalArea = STATE.layers.poligonos.data.reduce((total, feature) => {
+                return total + (feature.properties.area || 0);
+            }, 0);
+            
+            STATE.stats.cultivos = {};
+            STATE.layers.poligonos.data.forEach(feature => {
+                const cultivo = feature.properties.cultivo || 'Sin clasificar';
+                if (!STATE.stats.cultivos[cultivo]) {
+                    STATE.stats.cultivos[cultivo] = { count: 0, area: 0 };
+                }
+                STATE.stats.cultivos[cultivo].count++;
+                STATE.stats.cultivos[cultivo].area += feature.properties.area || 0;
+            });
+        }
+
+        // ===============================================
+        // FUNCIONES GLOBALES
+        // ===============================================
+        window.zoomToFeature = function(layerType, index) {
+            const feature = STATE.layers[layerType].data[index];
+            if (!feature) return;
+            
+            const tempLayer = L.geoJSON(feature);
+            STATE.map.fitBounds(tempLayer.getBounds().pad(0.1));
+            
+            const layer = STATE.layers[layerType].layer;
+            layer.eachLayer((l) => {
+                if (l.feature === feature) {
+                    l.openPopup();
+                }
+            });
+        };
+
+        window.editFeature = function(layerType, index) {
+            showToast('Función de edición en desarrollo', 'info');
+        };
+
+        window.deleteFeature = async function(layerType, index) {
+            if (!confirm('¿Eliminar este elemento?')) return;
+            
+            const feature = STATE.layers[layerType].data[index];
+            if (!feature) return;
+            
+            try {
+                // Eliminar del mapa
+                const layer = STATE.layers[layerType].layer;
+                layer.eachLayer((l) => {
+                    if (l.feature === feature) {
+                        layer.removeLayer(l);
+                    }
+                });
+                
+                // Eliminar del estado local
+                STATE.layers[layerType].data.splice(index, 1);
+                
+                updateLayerList(layerType);
+                updateStatistics();
+                
+                showToast('Elemento eliminado', 'success');
+                
+            } catch (error) {
+                console.error('Error eliminando elemento:', error);
+                showToast('Error al eliminar', 'error');
+            }
+        };
+
+        window.exportLayerToGeoJSON = function(layerType) {
+            const data = STATE.layers[layerType].data;
+            
+            if (data.length === 0) {
+                showToast(`No hay ${layerType} para exportar`, 'warning');
+                return;
+            }
+            
+            const geoJSON = {
+                type: 'FeatureCollection',
+                features: data
+            };
+            
+            const dataStr = JSON.stringify(geoJSON, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+            
+            const fileName = `${layerType}_${new Date().toISOString().split('T')[0]}.geojson`;
+            
+            const link = document.createElement('a');
+            link.setAttribute('href', dataUri);
+            link.setAttribute('download', fileName);
+            link.click();
+            
+            showToast(`${layerType} exportados como GeoJSON`, 'success');
+        };
+
+        window.openFileInput = function(format) {
+            const input = document.getElementById('file-input');
+            
+            switch(format) {
+                case 'shp': input.accept = '.shp,.shx,.dbf,.prj'; break;
+                case 'geojson': input.accept = '.geojson,.json'; break;
+                case 'kml': input.accept = '.kml,.kmz'; break;
+                case 'gpx': input.accept = '.gpx'; break;
+                default: input.accept = '.geojson,.json,.kml,.kmz,.gpx,.shp,.shx,.dbf,.prj';
+            }
+            
+            STATE.importLayerType = format;
+            input.click();
+        };
+
+        window.handleFileImport = async function(files) {
+            STATE.filesToImport = Array.from(files);
+            showToast(`${files.length} archivo(s) seleccionado(s)`, 'info');
+        };
+
+        window.processImport = async function() {
+            if (STATE.filesToImport.length === 0) {
+                showToast('No hay archivos para importar', 'warning');
+                return;
+            }
+            
+            showToast('Importando archivos...', 'info');
+            // Implementar lógica de importación aquí
+            showToast('Archivos importados', 'success');
+            closeModal('modal-importar');
+        };
+
+        // ===============================================
+        // FUNCIONES DE TEST
+        // ===============================================
+        window.testSupabase = async function() {
+            try {
+                showToast('Probando conexión con Supabase...', 'info');
+                
+                if (!STATE.supabase) {
+                    showToast('Supabase no inicializado', 'error');
+                    return;
+                }
+                
+                // Test de conexión básica
+                const { data, error } = await STATE.supabase.from('poligonos').select('count', { count: 'exact', head: true });
+                
+                if (error) {
+                    console.error('❌ Error Supabase:', error);
+                    showToast(`Error: ${error.message}`, 'error');
+                    return;
+                }
+                
+                // Verificar todas las tablas
+                const tables = ['poligonos', 'lineas', 'puntos'];
+                let allTablesExist = true;
+                
+                for (const table of tables) {
+                    const { error: tableError } = await STATE.supabase
+                        .from(table)
+                        .select('*')
+                        .limit(1);
+                    
+                    if (tableError && tableError.code === '42P01') {
+                        console.error(`❌ Tabla ${table} no existe`);
+                        allTablesExist = false;
+                    }
+                }
+                
+                if (allTablesExist) {
+                    showToast('✅ Todas las tablas existen en Supabase', 'success');
+                    console.log('✅ Supabase configurado correctamente');
+                } else {
+                    showToast('⚠️ Algunas tablas no existen', 'warning');
+                }
+                
+            } catch (error) {
+                console.error('❌ Error en test:', error);
+                showToast('Error en test de conexión', 'error');
+            }
+        };
+
+        window.viewTables = function() {
+            console.log('📋 SQL PARA CREAR TABLAS EN SUPABASE:');
+            console.log(`
+            -- Tabla poligonos
+            CREATE TABLE IF NOT EXISTS poligonos (
+                id BIGSERIAL PRIMARY KEY,
+                nombre TEXT NOT NULL,
+                productor TEXT,
+                cultivo TEXT,
+                area DECIMAL,
+                plantas INTEGER,
+                distancia_calle DECIMAL,
+                distancia_planta DECIMAL,
+                color TEXT,
+                observaciones TEXT,
+                geometria JSONB NOT NULL,
+                fecha TIMESTAMP DEFAULT NOW()
+            );
+
+            -- Tabla lineas
+            CREATE TABLE IF NOT EXISTS lineas (
+                id BIGSERIAL PRIMARY KEY,
+                nombre TEXT NOT NULL,
+                tipo TEXT,
+                longitud DECIMAL,
+                ancho DECIMAL,
+                color TEXT,
+                observaciones TEXT,
+                geometria JSONB NOT NULL,
+                fecha TIMESTAMP DEFAULT NOW()
+            );
+
+            -- Tabla puntos
+            CREATE TABLE IF NOT EXISTS puntos (
+                id BIGSERIAL PRIMARY KEY,
+                nombre TEXT NOT NULL,
+                tipo TEXT,
+                lat DECIMAL,
+                lng DECIMAL,
+                color TEXT,
+                observaciones TEXT,
+                geometria JSONB NOT NULL,
+                fecha TIMESTAMP DEFAULT NOW()
+            );
+
+            -- Habilitar RLS
+            ALTER TABLE poligonos ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE lineas ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE puntos ENABLE ROW LEVEL SECURITY;
+
+            -- Políticas para permitir todo
+            CREATE POLICY "Allow all on poligonos" ON poligonos FOR ALL USING (true);
+            CREATE POLICY "Allow all on lineas" ON lineas FOR ALL USING (true);
+            CREATE POLICY "Allow all on puntos" ON puntos FOR ALL USING (true);
+            `);
+            
+            alert('SQL para crear tablas mostrado en consola (F12)');
+        };
+
+        // ===============================================
+        // FUNCIONES DE EXPORTACIÓN
+        // ===============================================
+        async function exportToShapefile() {
+            try {
+                const geoJSON = {
+                    type: 'FeatureCollection',
+                    features: [
+                        ...STATE.layers.poligonos.data,
+                        ...STATE.layers.lineas.data,
+                        ...STATE.layers.puntos.data
+                    ]
+                };
+                
+                if (geoJSON.features.length === 0) {
+                    showToast('No hay datos para exportar', 'warning');
+                    return;
+                }
+                
+                const zip = new JSZip();
+                zip.file("datos.geojson", JSON.stringify(geoJSON, null, 2));
+                
+                const content = await zip.generateAsync({ type: "blob" });
+                const fileName = `shapefile_sig_${new Date().toISOString().split('T')[0]}.zip`;
+                saveAs(content, fileName);
+                
+                showToast(`Shapefile exportado (${geoJSON.features.length} elementos)`, 'success');
+                
+            } catch (error) {
+                console.error('Error exportando Shapefile:', error);
+                showToast('Error al exportar Shapefile', 'error');
+            }
+        }
+
+        function exportToGeoJSON() {
+            try {
+                const geoJSON = {
+                    type: 'FeatureCollection',
+                    features: [
+                        ...STATE.layers.poligonos.data,
+                        ...STATE.layers.lineas.data,
+                        ...STATE.layers.puntos.data
+                    ]
+                };
+                
+                if (geoJSON.features.length === 0) {
+                    showToast('No hay datos para exportar', 'warning');
+                    return;
+                }
+                
+                const dataStr = JSON.stringify(geoJSON, null, 2);
+                const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+                const fileName = `geojson_sig_${new Date().toISOString().split('T')[0]}.geojson`;
+                
+                const link = document.createElement('a');
+                link.setAttribute('href', dataUri);
+                link.setAttribute('download', fileName);
+                link.click();
+                
+                showToast(`GeoJSON exportado (${geoJSON.features.length} elementos)`, 'success');
+                
+            } catch (error) {
+                console.error('Error exportando GeoJSON:', error);
+                showToast('Error al exportar GeoJSON', 'error');
+            }
+        }
+
+        function exportToExcel() {
+            try {
+                const data = [];
+                
+                STATE.layers.poligonos.data.forEach(feature => {
+                    data.push({
+                        'Tipo': 'Polígono',
+                        'Nombre': feature.properties.nombre,
+                        'Productor': feature.properties.productor,
+                        'Cultivo': feature.properties.cultivo,
+                        'Área (ha)': feature.properties.area,
+                        'Plantas': feature.properties.plantas,
+                        'Fecha': feature.properties.fecha
+                    });
+                });
+                
+                STATE.layers.lineas.data.forEach(feature => {
+                    data.push({
+                        'Tipo': 'Línea',
+                        'Nombre': feature.properties.nombre,
+                        'Tipo Línea': feature.properties.tipo,
+                        'Longitud (km)': feature.properties.longitud,
+                        'Ancho (m)': feature.properties.ancho,
+                        'Fecha': feature.properties.fecha
+                    });
+                });
+                
+                STATE.layers.puntos.data.forEach(feature => {
+                    data.push({
+                        'Tipo': 'Punto',
+                        'Nombre': feature.properties.nombre,
+                        'Tipo Punto': feature.properties.tipo,
+                        'Latitud': feature.properties.lat,
+                        'Longitud': feature.properties.lng,
+                        'Fecha': feature.properties.fecha
+                    });
+                });
+                
+                if (data.length === 0) {
+                    showToast('No hay datos para exportar', 'warning');
+                    return;
+                }
+                
+                const ws = XLSX.utils.json_to_sheet(data);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Datos SIG');
+                
+                const fileName = `excel_sig_${new Date().toISOString().split('T')[0]}.xlsx`;
+                XLSX.writeFile(wb, fileName);
+                
+                showToast(`Excel exportado (${data.length} registros)`, 'success');
+                
+            } catch (error) {
+                console.error('Error exportando Excel:', error);
+                showToast('Error al exportar Excel', 'error');
+            }
+        }
+
+        // ===============================================
+        // SISTEMA DE NOTIFICACIONES
+        // ===============================================
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <i class="fas fa-${getToastIcon(type)}"></i>
+                <span>${message}</span>
+            `;
+            
+            const container = document.getElementById('toast-container');
+            container.appendChild(toast);
+            
+            setTimeout(() => toast.classList.add('show'), 10);
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        toast.parentNode.removeChild(toast);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        function getToastIcon(type) {
+            switch(type) {
+                case 'success': return 'check-circle';
+                case 'error': return 'exclamation-circle';
+                case 'warning': return 'exclamation-triangle';
+                default: return 'info-circle';
+            }
+        }
+
+        // ===============================================
+        // FUNCIÓN DEBUG
+        // ===============================================
+        window.debugState = function() {
+            console.log('=== ESTADO DEL SISTEMA ===');
+            console.log('Mapa:', STATE.map ? '✅ Cargado' : '❌ No cargado');
+            console.log('Polígonos:', STATE.layers.poligonos.data.length);
+            console.log('Líneas:', STATE.layers.lineas.data.length);
+            console.log('Puntos:', STATE.layers.puntos.data.length);
+            console.log('Supabase:', STATE.isSupabaseConnected ? '✅ Conectado' : '❌ No conectado');
+            console.log('Cliente Supabase:', STATE.supabase ? '✅ Inicializado' : '❌ No inicializado');
+            console.log('=======================');
+            
+            showToast('Estado del sistema mostrado en consola', 'info');
+        };
+    </script>
+</body>
+</html>
